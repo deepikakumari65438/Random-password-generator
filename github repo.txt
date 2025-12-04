@@ -1,0 +1,79 @@
+import secrets
+import string
+
+class PasswordOptions:
+    def __init__(
+        self,
+        length: int = 16,
+        use_lower: bool = True,
+        use_upper: bool = True,
+        use_digits: bool = True,
+        use_punctuation: bool = False
+    ):
+        if length < 4:
+            raise ValueError("length must be at least 4")
+
+        self.length = length
+        self.use_lower = use_lower
+        self.use_upper = use_upper
+        self.use_digits = use_digits
+        self.use_punctuation = use_punctuation
+
+
+def build_alphabet(opts: PasswordOptions) -> str:
+    alphabet = ""
+
+    if opts.use_lower:
+        alphabet += string.ascii_lowercase
+    if opts.use_upper:
+        alphabet += string.ascii_uppercase
+    if opts.use_digits:
+        alphabet += string.digits
+    if opts.use_punctuation:
+        # clean punctuation excluding confusing characters
+        punctuation = "!#$%&()*+,-./:;<=>?@[]^_{|}~"
+        alphabet += punctuation
+
+    if not alphabet:
+        raise ValueError("At least one character type must be enabled")
+
+    return alphabet
+
+
+def generate_password(opts: PasswordOptions = None) -> str:
+    if opts is None:
+        opts = PasswordOptions()
+
+    alphabet = build_alphabet(opts)
+
+    required = []
+
+    if opts.use_lower:
+        required.append(secrets.choice(string.ascii_lowercase))
+    if opts.use_upper:
+        required.append(secrets.choice(string.ascii_uppercase))
+    if opts.use_digits:
+        required.append(secrets.choice(string.digits))
+    if opts.use_punctuation:
+        punctuation = "!#$%&()*+,-./:;<=>?@[]^_{|}~"
+        required.append(secrets.choice(punctuation))
+
+    if len(required) > opts.length:
+        raise ValueError("Length too small for selected character types")
+
+    remaining = opts.length - len(required)
+    password_chars = [secrets.choice(alphabet) for _ in range(remaining)] + required
+
+    # Secure shuffle
+    for i in range(len(password_chars) - 1, 0, -1):
+        j = secrets.randbelow(i + 1)
+        password_chars[i], password_chars[j] = password_chars[j], password_chars[i]
+
+    return "".join(password_chars)
+
+
+# CLI for quick use
+if __name__ == "__main__":
+    print("Generated Password:", generate_password())
+
+
